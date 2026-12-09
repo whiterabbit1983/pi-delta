@@ -5,11 +5,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import extension from '../extension.ts';
-import { Feed, messageUpdate } from '../delta.js';
+import { Feed, messageUpdate } from '../delta.ts';
+import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
 
 test('export only visible message text; bound and sanitize the terminal feed', () => {
   assert.equal(messageUpdate({ role: 'toolResult', content: 'secret' }, 'a'), undefined);
-  assert.deepEqual(messageUpdate({ role: 'assistant', content: [{type:'thinking', thinking:'secret'}, {type:'text', text:'ok', internal:'x'}] }, 'b').content, [{type:'text', text:'ok'}]);
+  assert.deepEqual(messageUpdate({ role: 'assistant', content: [{type:'thinking', thinking:'secret'}, {type:'text', text:'ok', internal:'x'}] }, 'b')?.content, [{type:'text', text:'ok'}]);
   const f = new Feed();
   f.apply({type:'item', item:{kind:'user_message', id:'a', author:{name:'\x1b[31mAda'}, content:{text:'hello'}}});
   f.apply({type:'item.append', id:'a', text:' world'});
@@ -28,22 +29,28 @@ switch(args[1]){
  case 'create':out({operation:'created',thread_id:'t'});break;
  case 'invite':out({operation:'invited',url:'https://delta.dev/join/test',results:[{email:args[3],status:'invited'}]});break;
  case 'status':out({operation:'status',access:{state:'granted'},producer:{source:'pi',external_id:id,next_sequence:1}});break;
- case 'watch':out({type:'live'});out({type:'item',item:{id:'a',kind:'user_message',author:{name:'Ada'},content:{text:'Shared'}}});setInterval(()=>{},10000);break;
+ case 'watch':out({type:'comment',comment:{id:'c',chain:'c',author:{name:'Ira'},text:'Try another case',target:{kind:'transcript',quote:'search'}}});out({type:'live'});out({type:'item',item:{id:'a',kind:'user_message',author:{name:'Ada'},content:{text:'Shared'}}});setInterval(()=>{},10000);break;
  case 'append':const r=JSON.parse(fs.readFileSync(0,'utf8'));fs.appendFileSync(${JSON.stringify(join(dir,'log'))},JSON.stringify(r)+'\\n');out({operation:'appended',disposition:'recorded',sequence:r.sequence,next_sequence:r.sequence+1});break;
  default:process.exit(1);
 }`, {mode:0o755});
-  const cmds={}, events={}, notices=[]; let widget;
-  const ctx={hasUI:true,ui:{confirm:async()=>true,setStatus(){},setWidget:(_k,v)=>widget=v,notify:v=>notices.push(v)}};
-  extension({registerCommand:(k,v)=>cmds[k]=v.handler,on:(k,v)=>events[k]=v});
+  const notices: string[]=[]; let widget: string[] | undefined;
+  const ctx={hasUI:true,ui:{confirm:async()=>true, select:async (_title: string, choices: string[])=>choices[0],setStatus(){},setWidget:(_k: string,v: string[] | undefined)=>widget=v,notify:(v: string)=>notices.push(v)}};
+  type Cmd = (arg: string, context: typeof ctx) => Promise<void>;
+  type Hook = (event: unknown, context: typeof ctx) => void | Promise<void>;
+  const cmds: Record<string, Cmd>={}, events: Record<string, Hook>={};
+  extension({registerCommand:(k: string,v: {handler: Cmd})=>cmds[k]=v.handler,on:(k: string,v: Hook)=>events[k]=v} as unknown as ExtensionAPI);
   t.after(()=>events.session_shutdown({},ctx));
   for(const [cmd,arg] of [['delta-share','ada@example.org'],['delta-join','https://delta.dev/join/test']]) {
     await cmds[cmd](arg,ctx);
     for(let i=0;i<100 && !widget?.includes('Ada: Shared');i++) await sleep(20);
     assert.ok(widget?.includes('Ada: Shared'), notices.join('\n'));
+    assert.ok(widget?.some(s => s.includes('Ira commented')));
+    await cmds['delta-comments']('',ctx);
+    assert.match(notices.at(-1)!, /Target: search[\s\S]*Try another case/);
     await events.message_end({message:{role:'user',content:'hi'}},ctx);
     await cmds['delta-leave']('',ctx);
     await events.message_end({message:{role:'user',content:'private'}},ctx);
   }
-  const records=(await readFile(join(dir,'log'),'utf8')).trim().split('\n').map(JSON.parse);
+  const records=(await readFile(join(dir,'log'),'utf8')).trim().split('\n').map(line => JSON.parse(line));
   assert.deepEqual(records.map(r=>[r.sequence,r.update.content[0].text]),[[1,'hi'],[1,'hi']]);
 });

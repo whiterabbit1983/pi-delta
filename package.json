@@ -1,11 +1,25 @@
 {
   "name": "delta-pi",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Opt-in shared Delta conversations in the Pi terminal",
-  "keywords": ["pi-package"],
+  "keywords": [
+    "pi-package"
+  ],
   "license": "AGPL-3.0-only",
-  "pi": { "extensions": ["./extension.ts"] },
-  "scripts": { "test": "node --test test/*.test.js" }
+  "pi": {
+    "extensions": [
+      "./extension.ts"
+    ]
+  },
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "1.7.0",
+    "@types/node": "24.19.4",
+    "typescript": "6.0.3"
+  }
 }
