@@ -1,0 +1,11 @@
+{
+  "name": "delta-pi",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Opt-in shared Delta conversations in the Pi terminal",
+  "keywords": ["pi-package"],
+  "license": "AGPL-3.0-only",
+  "pi": { "extensions": ["./extension.ts"] },
+  "scripts": { "test": "node --test test/*.test.js" }
+}
