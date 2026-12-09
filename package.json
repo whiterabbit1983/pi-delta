@@ -16,7 +16,10 @@
   },
   "scripts": {
     "test": "node --test test/*.test.ts",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "prepublishOnly": "npm run typecheck && npm test",
+    "release": "npm publish --registry=https://registry.npmjs.org",
+    "release:dry-run": "npm run release -- --dry-run"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "*",
