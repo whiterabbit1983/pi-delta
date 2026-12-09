@@ -19,7 +19,7 @@ Restart Pi or use `/reload`. To try a checkout without installing: `pi -e ./exte
 
 ## Comments
 
-Comments delivered by Delta appear below the latest messages. Run `/delta-comments` to choose a comment and read its text, quoted passage or file/line excerpt, author(s), and reply context. Initial snapshot, live updates and removals are handled; the two latest rows appear in the widget and the browser holds up to 500 per connection. Long bodies and excerpts are capped for terminal display. Comments never enter the prompt or trigger an agent turn.
+Comments appear **inline in the interactive Pi transcript**. Each row has an author, a muted `│` quote or file/line excerpt, and the comment text. Replies use `↳` and quote the parent when available. On joining, up to two recent comments are shown; subsequent comments appear as they arrive. Edits update the same row, and removed comments no longer display. `/delta-comments` still browses up to 500 cached comments, including older ones. Pi stores only row references in its session: comment bodies are visible while connected to that thread, not after leaving. Long bodies and excerpts are capped for terminal display. Comments never enter the prompt or trigger an agent turn.
 
 To **write a native Delta comment or reply**, run `/delta-comment` to open the connected thread in the Delta app and select the passage there. Delta CLI 0.31.3 exposes a comment watch stream but no public thread-comment write command. Typing in the Pi prompt is not a substitute for commenting.
 

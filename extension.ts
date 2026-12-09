@@ -3,13 +3,29 @@ import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-a
 import { clean, command, Feed, messageUpdate, producer, watch } from './delta.ts';
 
 import { Comments } from './comments.ts';
+import { truncateToWidth, wrapTextWithAnsi } from '@earendil-works/pi-tui';
 import { object } from './protocol.ts';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 const openDelta = promisify(execFile);
-type Binding = { ctl: AbortController; id: string; ref: string; next: number; ready: boolean; comments: Comments; url?: string };
+type Binding = { ctl: AbortController; id: string; ref: string; next: number; ready: boolean; comments: Comments; thread?: string; url?: string };
 export default function deltaPi(pi: ExtensionAPI) {
   let active: Binding | undefined;
+  const rowType = 'delta-pi:comment';
+  // Persist the locator only. Edits, replies and removals render from the current watch.
+  pi.registerEntryRenderer<{thread: string; id: string}>(rowType, (entry, _, theme) => ({
+    invalidate() {},
+    render(width) {
+      const b = active, data = entry.data;
+      if (!data || !b?.ready || b.thread !== data.thread) return [];
+      const d = b.comments.describe(data.id);
+      if (!d) return [];
+      const quote = d.parentText || d.quote;
+      return [truncateToWidth(theme.fg('accent', theme.bold(d.title)) + (d.routed ? theme.fg('dim', ' · sent to a subthread') : ''), width),
+        ...(quote ? quote.split('\n').slice(0, 3).map(line => truncateToWidth(theme.fg('dim', `│ ${line}`), width)) : []),
+        ...wrapTextWithAnsi(d.text, Math.max(1, width))];
+    },
+  }));
   function stop(ctx: ExtensionContext) {
     const old = active; active = undefined; old?.ctl.abort();
     ctx.ui.setStatus('delta', undefined); ctx.ui.setWidget('delta', undefined);
@@ -51,6 +67,19 @@ export default function deltaPi(pi: ExtensionAPI) {
         b.next = p.next_sequence;
         const candidate = state.url || link;
         if (typeof candidate === 'string' && /^https:\/\/delta\.dev\/[^\s]+$/.test(candidate)) b.url = candidate;
+        if (typeof state.thread_id !== 'string' || !state.thread_id) throw new Error('Delta did not return a thread ID');
+        b.thread = state.thread_id;
+        const shown = new Set<string>();
+        for (const entry of ctx.sessionManager.getBranch()) {
+          if (entry.type !== 'custom' || entry.customType !== rowType) continue;
+          const data = object(entry.data);
+          if (data.thread === b.thread && typeof data.id === 'string') shown.add(data.id);
+        }
+        function show(id: string) {
+          if (shown.has(id)) return;
+          pi.appendEntry(rowType, {thread: b.thread, id});
+          shown.add(id);
+        }
         const feed = new Feed();
         ctx.ui.setStatus('delta', 'Delta: connecting');
         void watch(b.ref, b.id, b.ctl.signal, frame => {
@@ -59,10 +88,12 @@ export default function deltaPi(pi: ExtensionAPI) {
             b.ready = true; ctx.ui.setStatus('delta', 'Delta: sharing text');
             ctx.ui.notify(`Delta connected: ${clean(link)}`, 'info');
           }
-          const changed = b.comments.apply(frame) || feed.apply(frame);
+          const changedComment = b.comments.apply(frame);
+          const changed = changedComment || feed.apply(frame);
           if ((changed || frame.type === 'live') && b.ready) {
-            const recent = b.comments.entries().slice(0, 2).reverse();
-            ctx.ui.setWidget('delta', ['Delta · latest messages', ...feed.lines(), ...(recent.length ? ['Comments · /delta-comments', ...recent.map(id => b.comments.preview(id))] : [])]);
+            if (frame.type === 'live') b.comments.entries().slice(0, 2).reverse().forEach(show);
+            else if (changedComment && frame.type === 'comment') show(String(object(frame.comment).id));
+            ctx.ui.setWidget('delta', ['Delta · latest messages', ...feed.lines()]);
           }
         }).catch(e => failed(b, ctx, e));
       } catch (e) { failed(b, ctx, e); }
