@@ -1,8 +1,16 @@
 {
   "name": "pi-delta",
   "version": "0.3.0",
-  "repository": "git+https://github.com/whiterabbit1983/pi-delta.git",
-  "files": ["extension.ts", "delta.ts", "comments.ts", "protocol.ts"],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/whiterabbit1983/pi-delta.git"
+  },
+  "files": [
+    "extension.ts",
+    "delta.ts",
+    "comments.ts",
+    "protocol.ts"
+  ],
   "type": "module",
   "description": "Opt-in shared Delta conversations in the Pi terminal",
   "keywords": [
