@@ -1,4 +1,4 @@
-# Delta for Pi
+# pi-delta
 
 An unofficial, text-only port of the shared conversation workflow from [Delta for Claude Code](https://github.com/zed-industries/delta-claude) to the [Pi coding agent](https://pi.dev). Two people can keep using their own Pi terminals while viewing the same Delta thread. This is an initial implementation, not a feature-complete replacement for the Claude plugin.
 
@@ -7,8 +7,10 @@ An unofficial, text-only port of the shared conversation workflow from [Delta fo
 Requires Pi (tested with 1.7.0), a signed-in Delta app, and the **delta.dev** CLI on `PATH` (not the Git diff viewer of the same name). `delta thread contract --json` should report the supported recording contract. The extension never downloads a CLI or changes accounts.
 
 ```sh
-pi install git:github.com/whiterabbit1983/delta-pi
+pi install git:github.com/whiterabbit1983/pi-delta
 ```
+
+After the npm release, you can also install with `pi install npm:pi-delta`.
 
 Restart Pi or use `/reload`. To try a checkout without installing: `pi -e ./extension.ts` from this directory.
 

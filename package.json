@@ -1,7 +1,8 @@
 {
-  "name": "delta-pi",
+  "name": "pi-delta",
   "version": "0.3.0",
-  "private": true,
+  "repository": "git+https://github.com/whiterabbit1983/pi-delta.git",
+  "files": ["extension.ts", "delta.ts", "comments.ts", "protocol.ts"],
   "type": "module",
   "description": "Opt-in shared Delta conversations in the Pi terminal",
   "keywords": [
@@ -16,6 +17,10 @@
   "scripts": {
     "test": "node --test test/*.test.ts",
     "typecheck": "tsc -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*"
   },
   "devDependencies": {
     "@earendil-works/pi-coding-agent": "1.7.0",
